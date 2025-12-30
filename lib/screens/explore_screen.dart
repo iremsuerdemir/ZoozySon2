@@ -90,10 +90,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   // Kategoriye tıklandığında BackersNearbyScreen'e yönlendirir.
-  void _navigateToCategoryScreen() {
-    // BackersNearbyScreen'in import edildiği varsayılmıştır.
-    Navigator.push(context,
-        MaterialPageRoute(builder: (context) => const BackersNearbyScreen()));
+  // Seçilen hizmet adını (serviceName) parametre olarak gönderir.
+  void _navigateToCategoryScreen(String serviceName) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BackersNearbyScreen(serviceName: serviceName),
+      ),
+    );
   }
 
   // Caregiver Profil Sayfasına göndermek için örnek veri üretir.
@@ -147,15 +151,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
     // Dinamik kenar boşluğu
     final double horizontalListPadding = screenWidth * 0.04;
 
+    // Hizmet isimleri services.dart (22-59) ile uyumlu olacak şekilde güncellendi
     final categories = [
-      {"icon": Icons.house, "label": "Pansiyon"},
-      {"icon": Icons.wb_sunny, "label": "Gündüz Bakımı"},
-      {"icon": Icons.chair_alt, "label": "Evde Bakım"},
-      {"icon": Icons.directions_walk, "label": "Gezdirme"},
-      {"icon": Icons.local_taxi, "label": "Taksi"},
-      {"icon": Icons.cut, "label": "Bakım"},
-      {"icon": Icons.school, "label": "Eğitim"},
-      {"icon": Icons.more_horiz, "label": "Diğer"},
+      {"icon": Icons.house, "label": "Evcil Hayvan Pansiyonu"},
+      {"icon": Icons.wb_sunny, "label": "Günlük Bakım"},
+      {"icon": Icons.chair_alt, "label": "Evcil Hayvan Bakımı"},
+      {"icon": Icons.directions_walk, "label": "Köpek Gezdirme"},
+      {"icon": Icons.local_taxi, "label": "Evcil Hayvan Taksi"},
+      {"icon": Icons.cut, "label": "Evcil Hayvan Tımarı"},
+      {"icon": Icons.school, "label": "Evcil Hayvan Eğitimi"},
+      {"icon": Icons.camera_alt, "label": "Evcil Hayvan Fotoğrafçılığı"},
     ];
 
     return Scaffold(
@@ -258,7 +263,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 return InkWell(
                   borderRadius: BorderRadius.circular(40),
                   onTap: () {
-                    _navigateToCategoryScreen();
+                    final selectedService = cat["label"] as String;
+                    _navigateToCategoryScreen(selectedService);
                     setState(() {
                       selectedCategoryIndex = isSelected ? -1 : index;
                     });

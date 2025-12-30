@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:zoozy/models/favori_item.dart';
 import 'package:zoozy/services/guest_access_service.dart';
@@ -84,12 +83,20 @@ class _CaregiverCardAssetState extends State<CaregiverCardAsset> {
     // Kart yüksekliği responsive olarak ekran genişliğine göre ayarlanır.
     final double dynamicCardHeight = screenWidth * 0.60;
 
+    // Hem asset hem de network görselleri destekle
+    ImageProvider imageProvider;
+    if (widget.imagePath.startsWith('http')) {
+      imageProvider = NetworkImage(widget.imagePath);
+    } else {
+      imageProvider = AssetImage(widget.imagePath);
+    }
+
     return Container(
       height: dynamicCardHeight,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         image: DecorationImage(
-          image: AssetImage(widget.imagePath),
+          image: imageProvider,
           fit: BoxFit.cover,
         ),
       ),

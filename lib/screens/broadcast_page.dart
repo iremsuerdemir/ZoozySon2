@@ -6,6 +6,7 @@ import 'package:zoozy/components/bottom_navigation_bar.dart';
 import 'package:zoozy/screens/CaregiverProfilpage.dart';
 import 'package:zoozy/screens/backers_list_screen.dart';
 import 'package:zoozy/screens/favori_page.dart';
+import 'package:zoozy/services/user_service_api.dart';
 
 // Tema Renkleri
 const Color _primaryColor = Colors.deepPurple;
@@ -14,72 +15,68 @@ const Color _lightLilacBackground = Color(0xFFF3E5F5);
 const Color _accentColor = Color(0xFFF06292); // Filtreler için pembe tonu
 
 class BackersNearbyScreen extends StatefulWidget {
-  const BackersNearbyScreen({super.key});
+  /// Seçilen hizmet adı (örneğin: "Evcil Hayvan Eğitimi")
+  final String serviceName;
+
+  const BackersNearbyScreen({super.key, required this.serviceName});
 
   @override
   State<BackersNearbyScreen> createState() => _BackersNearbyScreenState();
 }
 
 class _BackersNearbyScreenState extends State<BackersNearbyScreen> {
-  // 🔹 Örnek Veri Listesi
-  final List<Map<String, dynamic>> _backers = [
-    {
-      'name': 'Tanks Corner Daycare',
-      'imagePath': 'assets/images/caregiver3.jpg',
-      'suitability': 'Köpekler',
-      'price': 45.00,
-      'isFavorite': false,
-    },
-    {
-      'name': 'Istanbul Pet Buddy',
-      'imagePath': 'assets/images/caregiver1.png',
-      'suitability': 'Kediler',
-      'price': 30.50,
-      'isFavorite': true,
-    },
-    {
-      'name': 'Can dost Pansiyonu',
-      'imagePath': 'assets/images/caregiver2.jpeg',
-      'suitability': 'Tüm Hayvanlar',
-      'price': 65.00,
-      'isFavorite': false,
-    },
-    {
-      'name': 'Juliet Wan Gezdirme',
-      'imagePath': 'assets/images/caregiver1.png',
-      'suitability': 'Gezdirme',
-      'price': 35.00,
-      'isFavorite': true,
-    },
-    {
-      'name': 'Animal Care Pro',
-      'imagePath': 'assets/images/caregiver3.jpg',
-      'suitability': 'Gündüz Bakımı',
-      'price': 55.00,
-      'isFavorite': false,
-    },
-    {
-      'name': 'Pati Kafe & Pansiyon',
-      'imagePath': 'assets/images/caregiver2.jpeg',
-      'suitability': 'Pansiyon',
-      'price': 80.00,
-      'isFavorite': true,
-    },
-    {
-      'name': 'Kadıköy Evde Bakım',
-      'imagePath': 'assets/images/caregiver1.png',
-      'suitability': 'Evde Bakım',
-      'price': 40.00,
-      'isFavorite': false,
-    },
-    {
-      'name': 'Fıstık Aile Bakımı',
-      'imagePath': 'assets/images/caregiver3.jpg',
-      'suitability': 'Tüm Hayvanlar',
-      'price': 50.00,
-      'isFavorite': false,
-    },
-  ];
+  final UserServiceApi _userServiceApi = UserServiceApi();
+
+  /// Backend'den gelen ve seçilen hizmet adına göre filtrelenmiş backer listesi
+  List<Map<String, dynamic>> _backers = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBackersForService();
+  }
+
+  Future<void> _loadBackersForService() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final services = await _userServiceApi.getOtherUsersServices();
+      final selectedLower = widget.serviceName.toLowerCase();
+
+      // Seçilen hizmet adına göre filtrele
+      final filtered = services.where((s) {
+        final name = (s['serviceName'] ?? '').toString().toLowerCase();
+        return name.contains(selectedLower);
+      }).toList();
+
+      setState(() {
+        _backers = filtered.map((s) {
+          final displayName = (s['userDisplayName'] ?? '') as String;
+          final photoUrl = (s['userPhotoUrl'] ?? '') as String;
+
+          return {
+            'name': displayName.isNotEmpty ? displayName : 'İsimsiz Kullanıcı',
+            // Network veya asset olarak CaregiverCard içinde handle edilecek
+            'imagePath':
+                photoUrl.isNotEmpty ? photoUrl : 'assets/images/caregiver1.png',
+            'suitability': s['serviceName'] ?? '',
+            'price': 0.0,
+            'isFavorite': false,
+          };
+        }).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Backers yüklenirken hata: $e');
+      setState(() {
+        _backers = [];
+        _isLoading = false;
+      });
+    }
+  }
 
   // 🔹 Profil sayfasına navigasyon işlevi
   void _navigateToCaregiverProfile(int index) {
@@ -158,8 +155,8 @@ class _BackersNearbyScreenState extends State<BackersNearbyScreen> {
             Navigator.pop(context);
           },
         ),
-        title: const Text(
-          'Backers nearby',
+        title: Text(
+          'Backers nearby - ${widget.serviceName}',
           style: TextStyle(
             color: _primaryColor,
             fontWeight: FontWeight.bold,
@@ -233,36 +230,57 @@ class _BackersNearbyScreenState extends State<BackersNearbyScreen> {
             ),
 
             // 🔹 Bakıcı Listesi (Responsive GridView)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _backers.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, // 2 sütunlu düzen
-                  crossAxisSpacing: 12.0, // Sütunlar arası boşluk
-                  mainAxisSpacing: 12.0, // Satırlar arası boşluk
-                  childAspectRatio: 0.7, // Kart yüksekliğini ayarla
+            if (_isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(),
                 ),
-                itemBuilder: (context, index) {
-                  final backer = _backers[index];
+              )
+            else if (_backers.isEmpty)
+              Padding(
+                padding:
+                    EdgeInsets.symmetric(horizontal: horizontalPadding + 8),
+                child: const Text(
+                  'Bu hizmet için henüz uygun bakıcı bulunamadı.',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.black54,
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _backers.length,
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2, // 2 sütunlu düzen
+                    crossAxisSpacing: 12.0, // Sütunlar arası boşluk
+                    mainAxisSpacing: 12.0, // Satırlar arası boşluk
+                    childAspectRatio: 0.7, // Kart yüksekliğini ayarla
+                  ),
+                  itemBuilder: (context, index) {
+                    final backer = _backers[index];
 
-                  return GestureDetector(
-                    onTap: () => _navigateToCaregiverProfile(index),
-                    behavior: HitTestBehavior.opaque,
-                    child: CaregiverCardAsset(
-                      name: backer['name'] as String,
-                      imagePath: backer['imagePath'] as String,
-                      suitability: backer['suitability'] as String,
-                      price: backer['price'] as double,
-                      isFavorite: backer['isFavorite'] as bool,
-                      onFavoriteChanged: () => _updateFavoriteStatus(index),
-                    ),
-                  );
-                },
+                    return GestureDetector(
+                      onTap: () => _navigateToCaregiverProfile(index),
+                      behavior: HitTestBehavior.opaque,
+                      child: CaregiverCardAsset(
+                        name: backer['name'] as String,
+                        imagePath: backer['imagePath'] as String,
+                        suitability: backer['suitability'] as String,
+                        price: backer['price'] as double,
+                        isFavorite: backer['isFavorite'] as bool,
+                        onFavoriteChanged: () => _updateFavoriteStatus(index),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
             const SizedBox(height: 20),
           ],
         ),
