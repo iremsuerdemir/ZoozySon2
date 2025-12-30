@@ -66,6 +66,66 @@ class RequestService {
     }
   }
 
+  /// Get MY requests - sadece login olan kullanıcının kendi oluşturduğu request'leri döndürür
+  /// RequestScreen için kullanılır
+  /// Profile screen'den eklenen service'lerin otomatik oluşturduğu request'leri filtreler (PetName = "Hizmet Talebi")
+  Future<List<RequestItem>> getMyRequests() async {
+    try {
+      final userId = await _getCurrentUserId();
+      if (userId == null) {
+        return [];
+      }
+
+      final response = await httpClient
+          .get(Uri.parse('$baseUrl?userId=$userId'))
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        // Sadece login olan kullanıcının kendi oluşturduğu request'leri göster
+        // Profile screen'den eklenen service'lerin otomatik oluşturduğu request'leri filtrele
+        return data
+            .where((json) {
+              // createdByUserId veya userId kontrolü yap
+              final createdByUserId = json['createdByUserId'] ?? json['userId'];
+              final petName = json['petName'] ?? '';
+              
+              // Eğer createdByUserId login olan kullanıcının ID'si değilse, filtrele
+              if (createdByUserId != userId) {
+                return false;
+              }
+              
+              // Profile screen'den eklenen service'lerin otomatik oluşturduğu request'leri filtrele
+              // Backend'de service oluşturulduğunda PetName = "Hizmet Talebi" olarak işaretleniyor
+              if (petName == 'Hizmet Talebi') {
+                return false;
+              }
+              
+              return true;
+            })
+            .map((json) {
+              final location = json['location'] ?? json['Location'] ?? '';
+              return RequestItem(
+                id: json['id'],
+                petName: json['petName'] ?? '',
+                serviceName: json['serviceName'] ?? '',
+                userPhoto: json['userPhoto'] ?? '',
+                startDate: DateTime.parse(json['startDate']),
+                endDate: DateTime.parse(json['endDate']),
+                dayDiff: json['dayDiff'] ?? 0,
+                note: json['note'] ?? '',
+                location: location,
+              );
+            })
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      print('My requests yükleme hatası: $e');
+      return [];
+    }
+  }
+
   /// Get all jobs from all users (global feed - no filtering)
   /// JobsScreen için kullanılır - tüm kullanıcıların job'larını gösterir
   Future<List<Map<String, dynamic>>> getAllJobs() async {
@@ -120,7 +180,7 @@ class RequestService {
   }
 
   /// Get all requests from other users (excluding current user)
-  /// JobsScreen için kullanılır
+  /// JobsScreen için kullanılır - login user hariç tüm request'leri gösterir
   Future<List<Map<String, dynamic>>> getOtherUsersRequests() async {
     try {
       final userId = await _getCurrentUserId();
@@ -134,7 +194,14 @@ class RequestService {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
+        // Frontend'de de filtre uygula (güvenlik için)
         return data
+            .where((json) {
+              // createdByUserId veya userId kontrolü yap
+              final createdByUserId = json['createdByUserId'] ?? json['userId'];
+              // Login olan kullanıcının request'lerini filtrele (gösterme)
+              return createdByUserId != userId;
+            })
             .map((json) {
                   // Location field'ını kontrol et (hem camelCase hem PascalCase)
                   final location = json['location'] ?? json['Location'] ?? '';
@@ -150,8 +217,11 @@ class RequestService {
                     'dayDiff': json['dayDiff'] ?? 0,
                     'note': json['note'] ?? '',
                     'location': location,
+                    // Job'u oluşturan kullanıcı bilgileri
+                    'createdByUserId': json['createdByUserId'] ?? json['userId'],
+                    'createdByName': json['createdByName'] ?? json['userDisplayName'] ?? '',
                     // Kullanıcı bilgileri
-                    'userDisplayName': json['userDisplayName'] ?? '',
+                    'userDisplayName': json['userDisplayName'] ?? json['createdByName'] ?? '',
                     'userEmail': json['userEmail'] ?? '',
                     'userPhotoUrl': json['userPhotoUrl'],
                   };

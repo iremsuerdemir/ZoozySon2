@@ -56,11 +56,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Build tamamlandıktan sonra yükle (setState during build hatasını önlemek için)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadRequests();
-      _checkNotifications();
-    });
+    // İlk build'de yükleme zaten initState'de yapılıyor
+    // Burada sadece geri dönüş durumlarını handle ediyoruz
   }
 
   /// Bildirimleri kontrol et
@@ -164,7 +161,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
     });
 
     try {
-      final requests = await _requestService.getUserRequests();
+      // Sadece login olan kullanıcının kendi request'lerini yükle
+      final requests = await _requestService.getMyRequests();
       setState(() {
         requestList = requests;
         _isLoading = false;
@@ -314,7 +312,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     serviceName: "Pansiyon",
                   ),
                 ),
-              );
+              ).then((_) {
+                // Geri dönüşte request'leri yenile
+                _loadRequests();
+              });
               break;
             case "Gündüz Bakımı":
               Navigator.push(
@@ -325,7 +326,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     serviceName: "Gündüz Bakımı",
                   ),
                 ),
-              );
+              ).then((_) {
+                // Geri dönüşte request'leri yenile
+                _loadRequests();
+              });
               break;
             case "Evde Bakım":
               Navigator.push(
@@ -336,7 +340,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     serviceName: "Evde Bakım",
                   ),
                 ),
-              );
+              ).then((_) {
+                // Geri dönüşte request'leri yenile
+                _loadRequests();
+              });
               break;
             case "Gezdirme":
               Navigator.push(
@@ -347,7 +354,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     serviceName: "Gezdirme",
                   ),
                 ),
-              );
+              ).then((_) {
+                // Geri dönüşte request'leri yenile
+                _loadRequests();
+              });
               break;
 
             case "Taksi":
@@ -359,7 +369,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     serviceName: "Taksi",
                   ),
                 ),
-              );
+              ).then((_) {
+                // Geri dönüşte request'leri yenile
+                _loadRequests();
+              });
               break;
             case "Bakım":
               Navigator.push(
@@ -370,7 +383,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     serviceName: "Bakım",
                   ),
                 ),
-              );
+              ).then((_) {
+                // Geri dönüşte request'leri yenile
+                _loadRequests();
+              });
               break;
 
             case "Eğitim":
@@ -382,7 +398,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     serviceName: "Eğitim",
                   ),
                 ),
-              );
+              ).then((_) {
+                // Geri dönüşte request'leri yenile
+                _loadRequests();
+              });
               break;
           }
         },

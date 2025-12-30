@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/request_item.dart';
-import 'package:zoozy/screens/reguests_screen.dart';
 import 'package:zoozy/services/guest_access_service.dart';
 import 'package:zoozy/services/request_service.dart';
+import 'package:zoozy/screens/reguests_screen.dart';
 
 class PetPickupPage extends StatefulWidget {
   const PetPickupPage({super.key});
@@ -100,7 +100,7 @@ class _PetPickupPageState extends State<PetPickupPage> {
         return;
       }
 
-      // Navigator push
+      // Request başarıyla oluşturulduktan sonra doğrudan RequestsScreen'a git
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const RequestsScreen()),

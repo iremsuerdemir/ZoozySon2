@@ -12,7 +12,7 @@ using ZoozyApi.Data;
 namespace ZoozyApi.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251222124535_InitialCreate")]
+    [Migration("20251230083628_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -493,7 +493,6 @@ namespace ZoozyApi.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("UserPhoto")
-                        .HasMaxLength(5000)
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
